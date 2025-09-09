@@ -1,0 +1,62 @@
+version: '3'
+
+services:
+
+  goappa:
+    container_name: go-appa
+    hostname: dockerappa
+    build:
+      dockerfile: dockerfile-a
+    ports:
+      - "8081:8081"
+    networks:
+      - go-network
+    depends_on:
+      - collector
+    environment:
+      - OTEL_EXPORTER_OTLP_ENDPOINT=http://dockercollector:4317
+      - OTEL_EXPORTER_OTLP_INSECURE=true
+      - URL_SERVICE_CLIMA_APP=http://dockerappb:8080
+
+  goappb:
+    container_name: go-appb
+    hostname: dockerappb
+    build:
+      dockerfile: dockerfile-b
+    ports:
+      - "8080:8080"
+    networks:
+      - go-network
+    depends_on:
+      - collector
+    environment:
+      - OTEL_EXPORTER_OTLP_ENDPOINT=http://dockercollector:4317
+      - OTEL_EXPORTER_OTLP_INSECURE=true
+
+
+  zipkin:
+    container_name: zipkin
+    hostname: dockerzipkin
+    image: openzipkin/zipkin
+    ports:
+      - "9411:9411"
+    networks:
+      - go-network
+
+  collector:
+    container_name: collector
+    hostname: dockercollector
+    image: otel/opentelemetry-collector-contrib:0.133.0
+    command: ["--config=/etc/otel-collector-config.yaml"]
+    volumes:
+      - ./config/otel-collector-config.yaml:/etc/otel-collector-config.yaml
+    ports:
+      - "4317:4317"
+      - "4318:4318"
+      - "55679:55679"
+    networks:
+      - go-network
+
+networks:
+  go-network:
+    driver: bridge
